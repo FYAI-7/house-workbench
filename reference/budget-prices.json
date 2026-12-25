@@ -1,0 +1,19 @@
+{
+  "_comment": "预算草案参考单价（元，2026 年二三线城市常见价，仅供草案估算；用户在工作台里可逐条修改）。key 与 gen_budget_todos.py 里的条目一一对应。",
+  "design_fee_per_m2": 80,
+  "demo_demo_per_m": 55,
+  "demo_trash": 1500,
+  "mep_per_m2": 220,
+  "mason_waterproof_per_m2": 80,
+  "mason_tile_per_m2": 160,
+  "paint_per_m2_wall": 45,
+  "paint_wall_factor": 2.5,
+  "install_door_each": 1800,
+  "install_misc": 2000,
+  "soft_furn_per_m2": 300,
+  "done_clean_per_m2": 8,
+  "_room_keywords": {
+    "wet_rooms": ["厨", "卫", "浴", "阳台"],
+    "bath_rooms": ["卫", "浴"]
+  }
+}

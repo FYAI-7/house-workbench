@@ -1,0 +1,9 @@
+{
+  "name": "house-plan-designer-scripts",
+  "author": "腾哥",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

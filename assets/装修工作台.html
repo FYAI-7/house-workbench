@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<!-- 装修工作台 · V1.0.0 · 作者：腾哥 · 基于 house-workbench 技能分发 -->
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="腾哥">
+<meta name="version" content="V1.0.0">
+<title>装修工作台</title>
+<style>
+:root{
+  --bg:#f4f7f4; --card:#ffffff; --ink:#2f3b35; --muted:#8aa094; --line:#e4ece6;
+  --accent:#6b9a80; --accent-ink:#ffffff; --accent-soft:#e7efea; --green:#4e8a63; --danger:#c9503f; --warn:#b58428;
+  --r:14px; --shadow:0 2px 10px rgba(47,59,53,.07);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:16px}
+.app{display:flex;min-height:100vh}
+/* 侧栏（电脑端） */
+.sidebar{width:210px;background:var(--card);border-right:1px solid var(--line);padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.logo{font-size:19px;font-weight:700;padding:6px 10px 18px;letter-spacing:1px}
+.logo small{display:block;font-weight:400;color:var(--muted);font-size:11px;margin-top:3px}
+.navbtn{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;cursor:pointer;border:none;background:none;font-size:15px;color:var(--ink);text-align:left;width:100%;min-height:44px}
+.navbtn:hover{background:var(--accent-soft)}
+.navbtn.active{background:var(--accent);color:var(--accent-ink)}
+.navbtn .ico{width:20px;text-align:center}
+.side-foot{margin-top:auto;font-size:12px;color:var(--muted);padding:10px}
+main{flex:1;padding:26px 30px;max-width:1100px;margin:0 auto;width:100%}
+h1{font-size:22px;margin-bottom:4px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+h2{font-size:16px;margin:18px 0 10px}
+/* 卡片 */
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:700;margin-top:4px}
+.stat .v.red{color:var(--danger)}
+/* 今日待处理 */
+.today-item{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dashed var(--line)}
+.today-item:last-child{border-bottom:none}
+.today-item.overdue .t{color:var(--danger);font-weight:600}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.badge.red{background:#f7e3e0;color:var(--danger)}
+.badge.demo{background:#eef2ee;color:var(--muted)}
+.badge.green{background:#e4efe6;color:var(--green)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:9px;padding:9px 16px;font-size:14px;cursor:pointer;background:var(--accent);color:var(--accent-ink);min-height:38px;font-weight:600}
+.btn.ghost{background:var(--accent-soft);color:#4e7a63;font-weight:400}
+.btn.gray{background:#eef2ee;color:var(--ink)}
+.btn.red{background:var(--danger)}
+.btn.sm{padding:5px 11px;font-size:12px;min-height:30px;border-radius:7px}
+/* 进度条 */
+.bar{height:8px;background:#e7efea;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);border-radius:99px}
+/* 阶段块 */
+.stage{margin-bottom:14px}
+.stage-head{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border-radius:12px;box-shadow:var(--shadow);cursor:pointer}
+.stage-head .name{font-weight:600;min-width:64px}
+.stage-head .dates{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.stage-body{padding:4px 14px 10px;display:none}
+.stage.open .stage-body{display:block}
+.task-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.task-row:last-child{border-bottom:none}
+.task-row .t{flex:1}
+.task-row.done .t{text-decoration:line-through;color:var(--muted)}
+.pri{font-size:11px;border-radius:99px;padding:2px 8px}
+.pri.高{background:#f7e3e0;color:var(--danger)}
+.pri.中{background:#f5efdc;color:var(--warn)}
+.pri.低{background:#eef2ee;color:var(--muted)}
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--muted);text-align:left;padding:8px 6px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:9px 6px;border-bottom:1px solid var(--line)}
+tr.over td{background:#f9f1ef}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--green)} .neg{color:var(--danger);font-weight:600}
+/* 表单 */
+input,select,textarea{font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fbfdfb;color:var(--ink);width:100%}
+label{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:140px}
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(47,59,53,.35);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.mask.show{display:flex}
+.modal{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
+.modal h3{margin-bottom:12px}
+/* 甘特图 */
+.gantt-wrap{overflow-x:auto}
+.gantt{min-width:720px}
+.glegend{font-size:12px;color:var(--muted);margin-top:8px}
+/* 底部 Tab（手机端） */
+.tabbar{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;border:none;background:none;padding:10px 0 8px;font-size:11px;color:var(--muted);min-height:56px}
+.tabbar button.active{color:var(--accent);font-weight:600}
+.tabbar .ico{display:block;font-size:19px;margin-bottom:2px}
+@media (max-width:820px){
+  .sidebar{display:none}
+  .tabbar{display:flex}
+  main{padding:18px 14px 90px}
+  .grid4{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+}
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:600;padding:10px 20px;border-radius:99px;font-size:14px;opacity:0;transition:.3s;z-index:60;pointer-events:none}
+.toast.show{opacity:.95}
+.guide{background:var(--accent-soft);border-radius:12px;padding:14px 16px;font-size:14px;line-height:1.7}
+.guide b{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">🏠 装修工作台<small>设计 · 进度 · 待办 · 预算</small></div>
+    <button class="navbtn active" data-view="home"><span class="ico">📊</span>首页概览</button>
+    <button class="navbtn" data-view="design"><span class="ico">📐</span>户型设计</button>
+    <button class="navbtn" data-view="progress"><span class="ico">🔨</span>施工进度</button>
+    <button class="navbtn" data-view="todos"><span class="ico">✅</span>待办清单</button>
+    <button class="navbtn" data-view="budget"><span class="ico">💰</span>预算管理</button>
+    <div class="side-foot">
+      <button class="btn ghost sm" onclick="exportJSON()">导出备份</button>
+      <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">导入备份</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+      <button class="btn ghost sm" onclick="clearAll()">清空数据</button>
+      <div style="margin-top:8px;font-size:11px;color:var(--muted)">作者：腾哥 · V1.0.0</div>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+<nav class="tabbar">
+  <button data-view="home" class="active"><span class="ico">📊</span>概览</button>
+  <button data-view="design"><span class="ico">📐</span>设计</button>
+  <button data-view="progress"><span class="ico">🔨</span>进度</button>
+  <button data-view="todos"><span class="ico">✅</span>待办</button>
+  <button data-view="budget"><span class="ico">💰</span>预算</button>
+</nav>
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 数据层 =================
+   数据结构对应资料库表格（tasks / budget / designs / profile）。
+   本地模式用 localStorage；接入资料库在线存储时，把 Store.load / Store.save
+   换成资料库表格读写即可实现双向绑定（表格改→load 读回，页面改→save 写回）。 */
+const KEY="house_workbench_v1";
+const STAGES=[
+  {id:"design", name:"设计",   color:"#9bc47e"},
+  {id:"demo",   name:"拆改",   color:"#c99a6b"},
+  {id:"mep",    name:"水电",   color:"#6fa8d8"},
+  {id:"mason",  name:"泥木",   color:"#d98c4a"},
+  {id:"paint",  name:"油漆",   color:"#e3c27a"},
+  {id:"install",name:"安装",   color:"#9aa8d8"},
+  {id:"soft",   name:"软装",   color:"#c49a8a"},
+  {id:"done",   name:"完工",   color:"#7fc98a"}
+];
+const CATEGORIES=["主材","辅材","家电","家具","人工","软装饰品","其他"];
+let DB=null;
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function daysBetween(a,b){return Math.round((new Date(b)-new Date(a))/86400000);}
+function demoData(){
+  const t=todayStr(), past=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+  return {
+    profile:{name:"晨光花园 3-1-502",style:"中古侘寂",area:108.25,layout:"三室两厅",totalBudget:350000,method:"半包",startDate:past(40)},
+    tasks:[
+      {id:uid(),title:"全屋设计方案确认",stage:"design",category:"其他",pri:"高",due:past(30),start:past(38),done:true,doneDate:past(30),demo:true},
+      {id:uid(),title:"拆除非承重隔墙（厨房墙移位）",stage:"demo",category:"人工",pri:"高",due:past(22),start:past(26),done:true,doneDate:past(22),demo:true},
+      {id:uid(),title:"水电定位交底",stage:"mep",category:"人工",pri:"高",due:past(15),start:past(18),done:true,doneDate:past(15),demo:true},
+      {id:uid(),title:"水电管线铺设与验收",stage:"mep",category:"人工",pri:"高",due:past(5),start:past(14),done:false,demo:true,note:"示例：正在进行"},
+      {id:uid(),title:"联系瓷砖商家确认送货时间",stage:null,category:"主材",pri:"中",due:past(1),start:null,done:false,demo:true,note:"示例：逾期事项"},
+      {id:uid(),title:"封阳台测量",stage:null,category:"其他",pri:"中",due:todayStr(),start:null,done:false,demo:true},
+      {id:uid(),title:"卫生间防水涂刷",stage:"mason",category:"人工",pri:"高",due:past(-3),start:null,done:false,demo:true},
+      {id:uid(),title:"瓷砖铺贴（厨卫墙地砖）",stage:"mason",category:"人工",pri:"高",due:past(-10),start:null,done:false,demo:true},
+      {id:uid(),title:"全屋墙面腻子与乳胶漆",stage:"paint",category:"人工",pri:"中",due:past(-25),start:null,done:false,demo:true},
+      {id:uid(),title:"木门 / 橱柜 / 衣柜上门安装",stage:"install",category:"人工",pri:"中",due:past(-40),start:null,done:false,demo:true},
+      {id:uid(),title:"灯具 / 洁具 / 开关面板安装",stage:"install",category:"家电",pri:"低",due:past(-48),start:null,done:false,demo:true},
+      {id:uid(),title:"沙发 / 床 / 窗帘进场",stage:"soft",category:"家具",pri:"低",due:past(-60),start:null,done:false,demo:true},
+      {id:uid(),title:"开荒保洁 + 通风散味",stage:"done",category:"其他",pri:"低",due:past(-70),start:null,done:false,demo:true}
+    ],
+    budget:[
+      {id:uid(),name:"设计费",category:"其他",stage:"design",budget:8000,actual:6000,note:"示例",demo:true},
+      {id:uid(),name:"拆除 + 垃圾清运",category:"人工",stage:"demo",budget:6000,actual:6800,note:"示例：墙体比预估多两面",demo:true},
+      {id:uid(),name:"水电改造（含材料）",category:"人工",stage:"mep",budget:28000,actual:19500,note:"示例：进行中",demo:true},
+      {id:uid(),name:"卫生间防水",category:"辅材",stage:"mason",budget:3500,actual:0,note:"",demo:true},
+      {id:uid(),name:"厨卫墙地砖 + 美缝",category:"主材",stage:"mason",budget:26000,actual:0,note:"",demo:true},
+      {id:uid(),name:"全屋乳胶漆",category:"辅材",stage:"paint",budget:12000,actual:0,note:"",demo:true},
+      {id:uid(),name:"木门 5 樘",category:"主材",stage:"install",budget:18000,actual:0,note:"",demo:true},
+      {id:uid(),name:"整体橱柜",category:"主材",stage:"install",budget:30000,actual:32000,note:"示例：升级石英台面",demo:true},
+      {id:uid(),name:"中央空调 + 地暖",category:"家电",stage:"install",budget:60000,actual:58000,note:"",demo:true},
+      {id:uid(),name:"沙发 + 茶几 + 餐桌椅",category:"家具",stage:"soft",budget:35000,actual:0,note:"",demo:true},
+      {id:uid(),name:"窗帘 + 灯具",category:"软装饰品",stage:"soft",budget:15000,actual:0,note:"",demo:true}
+    ],
+    designs:[
+      {id:uid(),name:"晨光花园 3-1-502 · 初版",date:past(30),area:108.25,rooms:6,file:"",note:"示例：由户型图识别生成",demo:true}
+    ]
+  };
+}
+const Store={
+  load(){
+    try{const raw=localStorage.getItem(KEY);if(raw){DB=JSON.parse(raw);return;}}catch(e){}
+    DB=demoData();persist();
+  },
+  save(){persist();}
+};
+function persist(){
+  /* 接入资料库在线存储时：这里同时调用资料库表格 API 写回；
+     资料库表格里手动改的数据在 Store.load() 时读回，实现双向绑定。 */
+  try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}
+}
+/* ================= 通用 ================= */
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
+function money(n){return "¥"+Number(n||0).toLocaleString("zh-CN");}
+function fmtD(s){return s?s.slice(5).replace("-","/"):"—";}
+let curView="home";
+document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
+function go(v){curView=v;document.querySelectorAll(".navbtn,.tabbar button").forEach(b=>b.classList.toggle("active",b.dataset.view===v));render();}
+function render(){
+  const m=document.getElementById("main");
+  m.innerHTML=({home:renderHome,design:renderDesign,progress:renderProgress,todos:renderTodos,budget:renderBudget})[curView]();
+  if(curView==="progress")drawGantt();
+}
+/* ================= 首页概览 ================= */
+function stageTasks(){return DB.tasks.filter(t=>t.stage);}
+function progressPct(){const ts=stageTasks();if(!ts.length)return 0;return Math.round(ts.filter(t=>t.done).length/ts.length*100);}
+function budgetSum(){const b=DB.budget.reduce((s,x)=>s+Number(x.budget||0),0);const a=DB.budget.reduce((s,x)=>s+Number(x.actual||0),0);return{b,a,left:b-a,rate:b?Math.round(a/b*100):0};}
+function overspendItems(){return DB.budget.filter(x=>Number(x.actual||0)>Number(x.budget||0));}
+function todayItems(){
+  const t=todayStr();
+  return DB.tasks.filter(x=>!x.done&&x.due&&x.due<=t).sort((a,b)=>a.due<b.due?-1:1);
+}
+function renderHome(){
+  const p=DB.profile,b=budgetSum(),ov=overspendItems(),ti=todayItems();
+  let left=0;if(p.startDate){const d=daysBetween(todayStr(),p.startDate);left=d>=0?d:-d;}
+  const overdue=ti.filter(x=>x.due<todayStr()).length;
+  const h=`
+  <h1>${esc(p.name||"我的装修")}</h1>
+  <div class="sub">开工 ${esc(p.startDate||"—")} · ${left>0?"已进行 "+left+" 天":"尚有 "+(-left)+" 天开工"} · 装修方式：${esc(p.method||"—")}</div>
+  <div class="card">
+    <h2 style="margin-top:0">⏰ 今天要处理</h2>
+    ${ti.length?ti.map(x=>`
+      <div class="today-item ${x.due<todayStr()?"overdue":""}">
+        <input type="checkbox" style="width:18px;height:18px" onchange="toggleTask('${x.id}')" ${x.done?"checked":""}>
+        <span class="t">${esc(x.title)}</span>
+        ${x.stage?`<span class="badge">${stageName(x.stage)}</span>`:""}
+        <span class="badge ${x.due<todayStr()?"red":""}">${x.due<todayStr()?"逾期 "+(-daysBetween(todayStr(),x.due))+" 天":x.due===todayStr()?"今天":"未来"}</span>
+        <span style="font-size:12px;color:var(--muted)">${fmtD(x.due)}</span>
+        <button class="btn sm ghost" onclick="toggleTask('${x.id}');toast('已完成 ✔')">一键完成</button>
+      </div>`).join(""):`<div style="color:var(--muted);padding:8px 0">今天没有要处理的事项 🎉</div>`}
+    ${overdue?`<div style="margin-top:10px;color:var(--danger);font-size:13px">⚠ 有 ${overdue} 项逾期，优先处理</div>`:""}
+  </div>
+  <div class="grid4">
+    <div class="stat"><div class="k">工程进度</div><div class="v">${progressPct()}%</div><div class="bar" style="margin-top:8px"><i style="width:${progressPct()}%"></i></div></div>
+    <div class="stat"><div class="k">实际花销</div><div class="v">${money(b.a)}</div><div style="font-size:12px;color:var(--muted);margin-top:4px">执行率 ${b.rate}%</div></div>
+    <div class="stat"><div class="k">剩余预算</div><div class="v ${b.left<0?"red":""}">${money(b.left)}</div><div style="font-size:12px;color:var(--muted);margin-top:4px">总预算 ${money(b.b)}</div></div>
+    <div class="stat"><div class="k">待处理事项</div><div class="v ${overdue?"red":""}">${DB.tasks.filter(x=>!x.done).length}</div><div style="font-size:12px;color:var(--muted);margin-top:4px">${overdue?"含 "+overdue+" 项逾期":"无逾期"}</div></div>
+  </div>
+  ${ov.length?`<div class="card" style="border-left:4px solid var(--danger)">
+    <h2 style="margin-top:0">💸 超支提醒（${ov.length} 项）</h2>
+    ${ov.map(x=>`<div class="today-item overdue"><span class="t">${esc(x.name)}</span><span class="num neg">超支 ${money(x.actual-x.budget)}</span><button class="btn sm ghost" onclick="go('budget')">查看</button></div>`).join("")}
+  </div>`:""}
+  <div class="grid2">
+    <div class="card"><h2 style="margin-top:0">🏠 装修档案</h2>
+      <table>
+        <tr><td style="color:var(--muted)">装修风格</td><td>${esc(p.style||"—")}</td></tr>
+        <tr><td style="color:var(--muted)">建筑面积</td><td>${p.area?p.area+" ㎡":"—"}</td></tr>
+        <tr><td style="color:var(--muted)">户型</td><td>${esc(p.layout||"—")}</td></tr>
+        <tr><td style="color:var(--muted)">装修方式</td><td>${esc(p.method||"—")}</td></tr>
+        <tr><td style="color:var(--muted)">总预算</td><td>${money(p.totalBudget)}</td></tr>
+        <tr><td style="color:var(--muted)">开工日期</td><td>${esc(p.startDate||"—")}</td></tr>
+      </table>
+      <button class="btn ghost sm" style="margin-top:10px" onclick="editProfile()">编辑档案</button>
+    </div>
+    <div class="card"><h2 style="margin-top:0">📐 户型设计</h2>
+      ${DB.designs.length?`<div style="font-size:14px">最新版本：<b>${esc(DB.designs[DB.designs.length-1].name)}</b><br><span style="color:var(--muted);font-size:12px">${esc(DB.designs[DB.designs.length-1].date)} · ${DB.designs[DB.designs.length-1].rooms||0} 个房间 · ${DB.designs[DB.designs.length-1].area||0} ㎡</span></div>
+      <button class="btn sm" style="margin-top:10px" onclick="go('design')">打开设计</button>`
+      :`<div style="color:var(--muted);font-size:14px">还没有设计版本</div>
+      <button class="btn sm" style="margin-top:10px" onclick="go('design')">去生成</button>`}
+    </div>
+  </div>`;
+  return h;
+}
+function stageName(id){const s=STAGES.find(x=>x.id===id);return s?s.name:id||"";}
+function toggleTask(id){const t=DB.tasks.find(x=>x.id===id);if(!t)return;t.done=!t.done;t.doneDate=t.done?todayStr():null;if(t.done&&!t.start)t.start=todayStr();Store.save();render();}
+/* ================= 户型设计 ================= */
+function renderDesign(){
+  return `
+  <h1>户型设计</h1>
+  <div class="sub">设计器由技能在对话中生成，这里是入口和历史版本</div>
+  <div class="guide">
+    <b>怎么生成 / 更新设计：</b>回到 WorkBuddy 对话，直接<b>发一张户型图</b>（照片 / 截图 / 售楼处图；CAD 文件发 DXF 或矢量 PDF 更准），说一句
+    「帮我把这张户型图做成设计器」。生成后会自动挂到这里，并<b>按户型自动铺出预算草案和待办清单</b>。
+    要改方案（比如"把主卧和书房打通"）也在对话里说，会重新生成。<br>
+    <span style="color:var(--muted);font-size:12px">设计器是单文件网页，2D 编辑 + 3D 漫游 + 水电 + 报价，双击就能离线打开。</span>
+  </div>
+  <h2>设计版本</h2>
+  ${DB.designs.length?DB.designs.slice().reverse().map(d=>`
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <div style="font-weight:600">${esc(d.name)} ${d.demo?'<span class="badge demo">示例</span>':""}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">${esc(d.date)} · ${d.rooms||0} 个房间 · ${d.area||0} ㎡ ${d.note?" · "+esc(d.note):""}</div>
+      </div>
+      <button class="btn sm" onclick="openDesign('${d.id}')">打开设计器</button>
+      <button class="btn sm ghost" onclick="editDesign('${d.id}')">编辑信息</button>
+    </div>
+    ${d.file?`<iframe src="${esc(d.file)}" style="width:100%;height:520px;border:1px solid var(--line);border-radius:10px;margin-top:12px" title="designer"></iframe>`:""}
+  </div>`).join(""):`<div class="card" style="color:var(--muted)">还没有设计版本 —— 在对话里发一张户型图试试</div>`}
+  `;
+}
+function openDesign(id){const d=DB.designs.find(x=>x.id===id);if(!d)return;
+  if(d.file){window.open(d.file,"_blank");}else{toast("这条记录没有关联设计器文件——在对话里发户型图生成一条");}}
+function editDesign(id){const d=DB.designs.find(x=>x.id===id);if(!d)return;
+  modal(`编辑设计版本`,`
+    <label>名称</label><input id="f_name" value="${esc(d.name)}">
+    <label>设计器文件路径（可选，本地路径或网址）</label><input id="f_file" value="${esc(d.file||"")}" placeholder="例如 ./designs/xxx.html">
+    <label>备注</label><input id="f_note" value="${esc(d.note||"")}">
+    <div style="margin-top:16px;text-align:right"><button class="btn" onclick="saveDesign('${d.id}')">保存</button></div>`);}
+function saveDesign(id){const d=DB.designs.find(x=>x.id===id);d.name=val("f_name");d.file=val("f_file");d.note=val("f_note");Store.save();closeModal();render();toast("已保存");}
+function editProfile(){const p=DB.profile;
+  modal(`编辑装修档案`,`
+    <div class="row"><div><label>名称</label><input id="f_name" value="${esc(p.name||"")}"></div><div><label>风格</label><input id="f_style" value="${esc(p.style||"")}"></div></div>
+    <div class="row"><div><label>面积（㎡）</label><input id="f_area" type="number" value="${p.area||""}"></div><div><label>户型</label><input id="f_layout" value="${esc(p.layout||"")}"></div></div>
+    <div class="row"><div><label>总预算（¥）</label><input id="f_budget" type="number" value="${p.totalBudget||""}"></div><div><label>装修方式</label><select id="f_method">${["全包","半包","清包"].map(m=>`<option ${p.method===m?"selected":""}>${m}</option>`).join("")}</select></div></div>
+    <label>开工日期</label><input id="f_start" type="date" value="${esc(p.startDate||"")}">
+    <div style="margin-top:16px;text-align:right"><button class="btn" onclick="saveProfile()">保存</button></div>`);}
+function saveProfile(){const p=DB.profile;p.name=val("f_name");p.style=val("f_style");p.area=+val("f_area")||0;p.layout=val("f_layout");p.totalBudget=+val("f_budget")||0;p.method=val("f_method");p.startDate=val("f_start");Store.save();closeModal();render();toast("已保存");}
+/* ================= 施工进度 ================= */
+let openStages={};
+function stageStats(st){
+  const ts=DB.tasks.filter(t=>t.stage===st);
+  const done=ts.filter(t=>t.done);
+  let start=null,end=null;
+  ts.forEach(t=>{const s=t.start||t.due;if(s&&(!start||s<start))start=s;
+    const e=t.done?(t.doneDate||t.due):(t.due);if(e&&(!end||e>end))end=e;});
+  return{total:ts.length,done:done.length,pct:ts.length?Math.round(done.length/ts.length*100):0,start,end};
+}
+function renderProgress(){
+  return `
+  <h1>施工进度</h1>
+  <div class="sub">按八大阶段管理 · 日期取小项真实起止自动汇总 · 点阶段展开明细</div>
+  <div class="card"><div class="gantt-wrap"><div class="gantt" id="gantt"></div></div>
+    <div class="glegend">每个阶段的时间条由该阶段施工小项的真实开始日 / 完成日自动汇总；<span style="color:var(--danger)">红色竖线 = 今天</span></div>
+  </div>
+  ${STAGES.map(s=>{const st=stageStats(s.id);return `
+  <div class="stage ${openStages[s.id]?"open":""}" id="stage-${s.id}">
+    <div class="stage-head" onclick="toggleStage('${s.id}')">
+      <span style="width:10px;height:10px;border-radius:99px;background:${s.color}"></span>
+      <span class="name">${s.name}</span>
+      <span style="font-size:12px;color:var(--muted)">${st.done}/${st.total} 项</span>
+      <div style="flex:1;max-width:200px" class="bar"><i style="width:${st.pct}%;background:${s.color}"></i></div>
+      <span style="font-size:12px;font-weight:600">${st.pct}%</span>
+      <span class="dates">${st.start?fmtD(st.start)+" → "+(allDone(s.id)?fmtD(st.end):fmtD(st.end)+(new Date(st.end)<new Date(todayStr())?"（已拖期）":"（计划）")):"未排期"}</span>
+      <span style="font-size:12px;color:var(--muted)">${openStages[s.id]?"▾":"▸"}</span>
+    </div>
+    <div class="stage-body">
+      ${tasksOf(s.id).map(taskRow).join("")||'<div style="color:var(--muted);font-size:13px;padding:8px 0">该阶段还没有施工小项</div>'}
+      <button class="btn sm ghost" style="margin-top:8px" onclick="editTask(null,'${s.id}')">＋ 添加小项</button>
+    </div>
+  </div>`;}).join("")}
+  `;
+}
+function allDone(st){const ts=DB.tasks.filter(t=>t.stage===st);return ts.length>0&&ts.every(t=>t.done);}
+function tasksOf(st){return DB.tasks.filter(t=>t.stage===st).sort((a,b)=>(a.due||"")<(b.due||"")?-1:1);}
+function taskRow(t){
+  return `<div class="task-row ${t.done?"done":""}">
+    <input type="checkbox" style="width:18px;height:18px" onchange="toggleTask('${t.id}')" ${t.done?"checked":""}>
+    <span class="t">${esc(t.title)} ${t.demo?'<span class="badge demo">示例</span>':""} ${t.note?`<span style="font-size:11px;color:var(--muted)"> · ${esc(t.note)}</span>`:""}</span>
+    <span class="pri ${t.pri||"中"}">${t.pri||"中"}</span>
+    <span style="font-size:12px;color:var(--muted);white-space:nowrap">${t.start?"起 "+fmtD(t.start):""} ${t.due?"· "+(t.done?"完成 "+fmtD(t.doneDate||t.due):"限 "+fmtD(t.due)):""}</span>
+    <button class="btn sm ghost" onclick="editTask('${t.id}')">编辑</button>
+    <button class="btn sm ghost" onclick="delTask('${t.id}')">删</button>
+  </div>`;
+}
+function toggleStage(id){openStages[id]=!openStages[id];render();}
+function drawGantt(){
+  const stats=STAGES.map(s=>({s,st:stageStats(s.id)}));
+  const dates=stats.filter(x=>x.st.start&&x.st.end).flatMap(x=>[x.st.start,x.st.end]);
+  if(!dates.length){document.getElementById("gantt").innerHTML='<div style="color:var(--muted);font-size:13px">先给施工小项填上日期，这里会出现甘特图</div>';return;}
+  const min=dates.reduce((a,b)=>a<b?a:b),max=dates.reduce((a,b)=>a>b?a:b);
+  const today=todayStr();
+  const span=Math.max(1,daysBetween(min,max));
+  const W=780,rowH=40,top=34,left=110;
+  const x=d=>left+daysBetween(min,d)/span*(W-left-20);
+  let svg=`<svg viewBox="0 0 ${W} ${top+stats.length*rowH+16}" width="100%">`;
+  const ticks=6;
+  for(let i=0;i<=ticks;i++){const d=new Date(new Date(min).getTime()+span*86400000*i/ticks);const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    svg+=`<line x1="${x(ds)}" y1="${top-8}" x2="${x(ds)}" y2="${top+stats.length*rowH}" stroke="#e4ece6"/><text x="${x(ds)}" y="${top-12}" font-size="10" fill="#8aa094" text-anchor="middle">${ds.slice(5)}</text>`;}
+  stats.forEach((r,i)=>{
+    const y=top+i*rowH+10;
+    svg+=`<text x="8" y="${y+14}" font-size="13" fill="#2f3b35" font-weight="600">${r.s.name}</text>`;
+    if(r.st.start&&r.st.end){
+      const w=Math.max(3,x(r.st.end)-x(r.st.start));
+      svg+=`<rect x="${x(r.st.start)}" y="${y+2}" width="${w}" height="16" rx="8" fill="${r.s.color}" opacity="${allDone(r.s.id)?1:.8}"/>`;
+      svg+=`<text x="${x(r.st.start)+w+6}" y="${y+14}" font-size="10" fill="#8aa094">${r.st.pct}%</text>`;
+    }else{
+      svg+=`<text x="${left+6}" y="${y+14}" font-size="10" fill="#a3b3aa">未排期</text>`;
+    }
+  });
+  if(today>=min&&today<=max)svg+=`<line x1="${x(today)}" y1="${top-8}" x2="${x(today)}" y2="${top+stats.length*rowH}" stroke="#c9503f" stroke-width="1.5"/><text x="${x(today)+20}" y="${top-12}" font-size="10" fill="#c9503f" text-anchor="middle" font-weight="600">今天</text>`;
+  svg+="</svg>";
+  document.getElementById("gantt").innerHTML=svg;
+}
+/* ================= 待办清单 ================= */
+let todoFilter={pri:"",cat:"",stage:"",done:"no"};
+function renderTodos(){
+  let list=DB.tasks.slice();
+  if(todoFilter.pri)list=list.filter(t=>(t.pri||"中")===todoFilter.pri);
+  if(todoFilter.cat)list=list.filter(t=>t.category===todoFilter.cat);
+  if(todoFilter.stage)list=list.filter(t=>t.stage===todoFilter.stage);
+  if(todoFilter.done==="no")list=list.filter(t=>!t.done);
+  if(todoFilter.done==="yes")list=list.filter(t=>t.done);
+  list.sort((a,b)=>(a.due||"9999")<(b.due||"9999")?-1:1);
+  return `
+  <h1>待办清单</h1>
+  <div class="sub">工程任务和日常待办在这里汇合 · 已挂施工阶段的会同步出现在施工进度里</div>
+  <div class="card">
+    <div class="row">
+      <select onchange="todoFilter.pri=this.value;render()"><option value="">全部优先级</option>${["高","中","低"].map(p=>`<option ${todoFilter.pri===p?"selected":""}>${p}</option>`).join("")}</select>
+      <select onchange="todoFilter.cat=this.value;render()"><option value="">全部分类</option>${CATEGORIES.map(c=>`<option ${todoFilter.cat===c?"selected":""}>${c}</option>`).join("")}</select>
+      <select onchange="todoFilter.stage=this.value;render()"><option value="">全部阶段</option><option value="__none">日常待办（无阶段）</option>${STAGES.map(s=>`<option value="${s.id}" ${todoFilter.stage===s.id?"selected":""}>${s.name}</option>`).join("")}</select>
+      <select onchange="todoFilter.done=this.value;render()"><option value="no" ${todoFilter.done==="no"?"selected":""}>未完成</option><option value="yes" ${todoFilter.done==="yes"?"selected":""}>已完成</option><option value="" ${todoFilter.done===""?"selected":""}>全部</option></select>
+      <button class="btn" style="flex:0 0 auto" onclick="editTask(null,'')">＋ 添加待办</button>
+    </div>
+  </div>
+  <div class="card">${list.map(taskRow).join("")||'<div style="color:var(--muted)">没有符合条件的待办</div>'}</div>`;
+}
+function editTask(id,stageDefault){
+  const t=id?DB.tasks.find(x=>x.id===id):{id:null,title:"",stage:stageDefault||null,category:"其他",pri:"中",due:"",start:"",note:""};
+  modal(id?"编辑事项":"添加事项",`
+    <label>事项名称</label><input id="f_title" value="${esc(t.title)}" placeholder="例如：联系瓷砖商家确认送货时间">
+    <div class="row">
+      <div><label>所属施工阶段</label><select id="f_stage"><option value="" ${!t.stage?"selected":""}>日常待办（无阶段）</option>${STAGES.map(s=>`<option value="${s.id}" ${t.stage===s.id?"selected":""}>${s.name}</option>`).join("")}</select></div>
+      <div><label>分类</label><select id="f_cat">${CATEGORIES.map(c=>`<option ${t.category===c?"selected":""}>${c}</option>`).join("")}</select></div>
+      <div><label>优先级</label><select id="f_pri">${["高","中","低"].map(p=>`<option ${t.pri===p?"selected":""}>${p}</option>`).join("")}</select></div>
+    </div>
+    <div class="row"><div><label>开始日（可选）</label><input id="f_start" type="date" value="${esc(t.start||"")}"></div><div><label>${id&&t.done?"完成日":"截止日"}</label><input id="f_due" type="date" value="${esc(t.due||"")}"></div></div>
+    <label>备注</label><input id="f_note" value="${esc(t.note||"")}">
+    <div style="margin-top:16px;text-align:right"><button class="btn" onclick="saveTask('${id||""}')">保存</button></div>`);
+}
+function saveTask(id){
+  const o={title:val("f_title"),stage:val("f_stage")||null,category:val("f_cat"),pri:val("f_pri"),start:val("f_start"),due:val("f_due"),note:val("f_note")};
+  if(!o.title){toast("请填写事项名称");return;}
+  if(id){const t=DB.tasks.find(x=>x.id===id);Object.assign(t,o);}
+  else{DB.tasks.push({id:uid(),done:false,doneDate:null,demo:false,...o});}
+  Store.save();closeModal();render();toast("已保存");
+}
+function delTask(id){if(!confirm("删除这条事项？"))return;DB.tasks=DB.tasks.filter(x=>x.id!==id);Store.save();render();toast("已删除");}
+/* ================= 预算管理 ================= */
+let budgetDim="cat";
+function renderBudget(){
+  const b=budgetSum(),ov=overspendItems();
+  const groups={};
+  DB.budget.forEach(x=>{const k=budgetDim==="cat"?(x.category||"其他"):(stageName(x.stage)||"未挂阶段");
+    if(!groups[k])groups[k]={b:0,a:0};groups[k].b+=Number(x.budget||0);groups[k].a+=Number(x.actual||0);});
+  return `
+  <h1>预算管理</h1>
+  <div class="sub">逐笔记明细 · 超支自动高亮 · 数据和首页概览打通</div>
+  <div class="grid4">
+    <div class="stat"><div class="k">总预算</div><div class="v">${money(b.b)}</div></div>
+    <div class="stat"><div class="k">已花销</div><div class="v">${money(b.a)}</div></div>
+    <div class="stat"><div class="k">结余</div><div class="v ${b.left<0?"red":"pos"}">${money(b.left)}</div></div>
+    <div class="stat"><div class="k">执行率</div><div class="v">${b.rate}%</div></div>
+  </div>
+  ${ov.length?`<div class="card" style="border-left:4px solid var(--danger);cursor:pointer" onclick="showOverspend()">
+    <b style="color:var(--danger)">⚠ ${ov.length} 个项目超支</b> <span style="color:var(--muted);font-size:13px">点击查看超支明细</span></div>`:""}
+  <div class="card">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+      <div style="font-weight:600">明细账</div>
+      <select style="width:auto" onchange="budgetDim=this.value;render()">
+        <option value="cat" ${budgetDim==="cat"?"selected":""}>按分类汇总</option>
+        <option value="stage" ${budgetDim==="stage"?"selected":""}>按施工阶段汇总</option>
+      </select>
+      <span style="flex:1"></span>
+      <button class="btn sm ghost" onclick="exportCSV()">导出 CSV</button>
+      <button class="btn" onclick="editBudget(null)">＋ 记一笔</button>
+    </div>
+    <div style="overflow-x:auto"><table>
+      <tr><th>项目</th><th>分类</th><th>阶段</th><th class="num">预算</th><th class="num">实际</th><th class="num">差额</th><th>备注</th><th></th></tr>
+      ${DB.budget.map(x=>{const d=Number(x.budget||0)-Number(x.actual||0);const over=Number(x.actual||0)>Number(x.budget||0)&&Number(x.budget||0)>0;
+        return `<tr class="${over?"over":""}">
+        <td>${esc(x.name)} ${x.demo?'<span class="badge demo">示例</span>':""} ${over?'<span class="badge red">超支</span>':""}</td>
+        <td>${esc(x.category||"")}</td><td>${stageName(x.stage)}</td>
+        <td class="num">${money(x.budget)}</td><td class="num">${money(x.actual)}</td>
+        <td class="num ${d<0?"neg":"pos"}">${money(d)}</td>
+        <td style="font-size:12px;color:var(--muted);max-width:160px">${esc(x.note||"")}</td>
+        <td style="white-space:nowrap"><button class="btn sm ghost" onclick="editBudget('${x.id}')">编辑</button> <button class="btn sm ghost" onclick="delBudget('${x.id}')">删</button></td>
+      </tr>`;}).join("")}
+    </table></div>
+  </div>
+  <div class="card"><h2 style="margin-top:0">${budgetDim==="cat"?"按分类":"按施工阶段"}汇总</h2><table>
+    <tr><th>${budgetDim==="cat"?"分类":"施工阶段"}</th><th class="num">预算</th><th class="num">实际</th><th class="num">执行率</th></tr>
+    ${Object.entries(groups).map(([k,g])=>`<tr><td>${esc(k)}</td><td class="num">${money(g.b)}</td><td class="num">${money(g.a)}</td><td class="num">${g.b?Math.round(g.a/g.b*100)+"%":"—"}</td></tr>`).join("")}
+  </table></div>`;
+}
+function showOverspend(){
+  const ov=overspendItems();
+  modal("超支明细",`<table><tr><th>项目</th><th class="num">预算</th><th class="num">实际</th><th class="num">超支</th><th>原因</th></tr>
+  ${ov.map(x=>`<tr><td>${esc(x.name)}</td><td class="num">${money(x.budget)}</td><td class="num">${money(x.actual)}</td><td class="num neg">${money(x.actual-x.budget)}</td><td style="font-size:12px;color:var(--muted)">${esc(x.note||"")}</td></tr>`).join("")}</table>
+  <div style="margin-top:14px;text-align:right"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`);
+}
+function editBudget(id){
+  const x=id?DB.budget.find(v=>v.id===id):{id:null,name:"",category:"主材",stage:"mep",budget:"",actual:0,note:""};
+  modal(id?"编辑预算项":"记一笔预算",`
+    <label>项目名称</label><input id="f_name" value="${esc(x.name)}" placeholder="例如：厨卫墙地砖">
+    <div class="row">
+      <div><label>预算分类</label><select id="f_cat">${CATEGORIES.map(c=>`<option ${x.category===c?"selected":""}>${c}</option>`).join("")}</select></div>
+      <div><label>所属施工阶段</label><select id="f_stage">${STAGES.map(s=>`<option value="${s.id}" ${x.stage===s.id?"selected":""}>${s.name}</option>`).join("")}</select></div>
+    </div>
+    <div class="row"><div><label>预算金额（¥）</label><input id="f_budget" type="number" value="${x.budget||""}"></div><div><label>实际花销（¥）</label><input id="f_actual" type="number" value="${x.actual||""}"></div></div>
+    <label>备注</label><input id="f_note" value="${esc(x.note||"")}" placeholder="超支原因、商家等">
+    <div style="margin-top:16px;text-align:right"><button class="btn" onclick="saveBudget('${id||""}')">保存</button></div>`);
+}
+function saveBudget(id){
+  const o={name:val("f_name"),category:val("f_cat"),stage:val("f_stage"),budget:+val("f_budget")||0,actual:+val("f_actual")||0,note:val("f_note")};
+  if(!o.name){toast("请填写项目名称");return;}
+  if(id){const x=DB.budget.find(v=>v.id===id);Object.assign(x,o);x.demo=false;}
+  else{DB.budget.push({id:uid(),demo:false,...o});}
+  Store.save();closeModal();render();toast("已保存");
+}
+function delBudget(id){if(!confirm("删除这条预算？"))return;DB.budget=DB.budget.filter(x=>x.id!==id);Store.save();render();toast("已删除");}
+/* ================= 导入导出 ================= */
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();}
+function exportJSON(){download("装修工作台备份-"+todayStr()+".json",JSON.stringify(DB,null,2),"application/json");toast("已导出 JSON 备份");}
+function importJSON(input){
+  const f=input.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{
+    const d=JSON.parse(rd.result);
+    if(!d.tasks||!d.budget)throw new Error("结构不对");
+    if(!confirm("导入将覆盖当前全部数据，确定？"))return;
+    DB=d;Store.save();render();toast("导入成功");
+  }catch(e){toast("导入失败："+e.message);}};
+  rd.readAsText(f);input.value="";
+}
+function toCSV(rows){return rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\n");}
+function exportCSV(){
+  const tasks=toCSV([["事项","阶段","分类","优先级","开始日","截止日","完成","备注"],...DB.tasks.map(t=>[t.title,stageName(t.stage),t.category,t.pri,t.start||"",t.due||"",t.done?"是":"否",t.note||""])]);
+  const budget=toCSV([["项目","分类","施工阶段","预算","实际","备注"],...DB.budget.map(x=>[x.name,x.category,stageName(x.stage),x.budget,x.actual,x.note||""])]);
+  download("装修待办-"+todayStr()+".csv","\uFEFF"+tasks,"text/csv");
+  setTimeout(()=>download("装修预算-"+todayStr()+".csv","\uFEFF"+budget,"text/csv"),300);
+  toast("已导出 2 个 CSV（Excel 可打开编辑）");
+}
+function clearAll(){
+  if(!confirm("确定要清空全部数据吗？此操作不可恢复。"))return;
+  if(!confirm("再次确认：所有进度、待办、预算、设计记录都会被删除。建议先点「导出备份」。"))return;
+  localStorage.removeItem(KEY);Store.load();render();toast("已恢复为初始演示数据");
+}
+/* ================= 弹窗 ================= */
+function modal(title,html){document.getElementById("modal").innerHTML=`<h3>${esc(title)}</h3>${html}`;document.getElementById("mask").classList.add("show");}
+function closeModal(){document.getElementById("mask").classList.remove("show");}
+document.getElementById("mask").addEventListener("click",e=>{if(e.target.id==="mask")closeModal();});
+function val(id){return document.getElementById(id).value.trim();}
+/* ================= 启动 ================= */
+Store.load();
+render();
+</script>
+</body>
+</html>
